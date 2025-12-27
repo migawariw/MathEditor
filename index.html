@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>LaTeX Clipper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0 16px 0 16px;
+  font-family: sans-serif;
+  font-size: 16px;
+  height: 100%;
+  overflow: hidden;
+}
+
+#editor {
+  outline: none;
+  min-height: 100vh;
+  padding-bottom: 100px;
+  white-space: normal;
+  overflow-y: auto;
+}
+
+#toolbar {
+  position: sticky;
+  bottom: 0;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  z-index: 1000;
+  gap: 8px;
+  background: #eceff1;
+  padding: 8px;
+  border-radius: 12px;
+}
+
+/* ボタンデザイン */
+#toolbar button {
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 500;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #607d8b, #455a64);
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+  transition: all 0.2s ease;
+}
+
+#toolbar button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+  background: linear-gradient(135deg, #78909c, #546e7a);
+}
+
+#toolbar button:disabled {
+  display: none;
+}
+
+body.rendered #editor {
+  white-space: normal;
+}
+</style>
+
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$']],
+    displayMath: [['$$', '$$']],
+    processEscapes: true,
+    processEnvironments: true,
+    packages: {
+      '[+]': ['ams','boldsymbol','physics','mhchem','html','bbox','cancel','color','unicode']
+    },
+    macros: {
+      // physicsパッケージの主要マクロをすべて定義
+      dv: ["\\frac{d#1}{d#2}",2],
+      pdv: ["\\frac{\\partial #1}{\\partial #2}",2],
+      grad: "\\nabla",
+      div: "\\nabla \\cdot",
+      curl: "\\nabla \\times",
+      laplacian: "\\Delta",
+      vec: ["\\mathbf{#1}",1],
+      abs: ["\\left|#1\\right|",1],
+      norm: ["\\left\\|#1\\right\\|",1],
+      bra: ["\\langle #1 |",1],
+      ket: ["| #1 \\rangle",1],
+      braket: ["\\langle #1 | #2 \\rangle",2],
+      set: ["\\{#1\\}",1],
+      avg: ["\\langle #1 \\rangle",1]
+    }
+  },
+  options: {
+    skipHtmlTags: ['script','noscript','style','textarea','pre']
+  },
+  chtml: {
+    scale: 1.0,
+    matchFontHeight: true
+  }
+};
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+
+<div id="editor" contenteditable="true"></div>
+
+<div id="toolbar">
+  <div id="leftButtons">
+    <button id="inline">$</button>
+    <button id="display">$$</button>
+    <button id="backslash">\</button>
+    <button id="braces">{}</button>
+  </div>
+  <div id="rightButtons">
+    <button id="toggle">↩️</button>
+    <button id="copyAll">❐</button>
+  </div>
+</div>
+
+<script>
+const editor = document.getElementById('editor');
+const toggle = document.getElementById('toggle');
+const inlineBtn = document.getElementById('inline');
+const displayBtn = document.getElementById('display');
+const backslashBtn = document.getElementById('backslash');
+const bracesBtn = document.getElementById('braces');
+const copyAllBtn = document.getElementById('copyAll');
+
+let isRendered = false;
+let sourceText = '';
+
+// プレーンテキスト貼り付け
+editor.addEventListener('paste', e => {
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  document.execCommand('insertText', false, text);
+});
+
+// 挿入関数（カーソル位置にHTMLノードを挿入）
+function insertNodesAtCursor(nodes) {
+  editor.focus();
+  const sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  range.deleteContents();
+  nodes.forEach(node => range.insertNode(node));
+  // カーソルを空ノードに移動
+  const newRange = document.createRange();
+  const middleNode = nodes.find(n => n.dataset && n.dataset.cursor === "true");
+  if (middleNode) {
+    newRange.setStart(middleNode, 0);
+    newRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+  }
+}
+
+// インライン数式
+inlineBtn.onclick = () => {
+  if (isRendered) return;
+  insertNodesAtCursor([
+    document.createTextNode(' $'),
+    (() => { const n = document.createTextNode(''); n.dataset.cursor="true"; return n; })(),
+    document.createTextNode('$ ')
+  ]);
+};
+
+// ディスプレイ数式
+displayBtn.onclick = () => {
+  if (isRendered) return;
+  insertNodesAtCursor([
+    document.createTextNode('$$'),
+    document.createElement('br'),
+    (() => { const n = document.createTextNode(''); n.dataset.cursor="true"; return n; })(),
+    document.createElement('br'),
+    document.createTextNode('$$')
+  ]);
+};
+
+// バックスラッシュ
+backslashBtn.onclick = () => {
+  if (isRendered) return;
+  insertNodesAtCursor([document.createTextNode('\\')]);
+};
+
+// {} 挿入
+bracesBtn.onclick = () => {
+  if (isRendered) return;
+  insertNodesAtCursor([
+    document.createTextNode('{'),
+    (() => { const n = document.createTextNode(''); n.dataset.cursor="true"; return n; })(),
+    document.createTextNode('}')
+  ]);
+};
+
+// Render / Edit 切替
+toggle.onclick = async () => {
+  if (!isRendered) {
+    sourceText = editor.innerText;
+    editor.innerText = sourceText;
+    editor.contentEditable = "false";
+    document.body.classList.add('rendered');
+    inlineBtn.disabled = true;
+    displayBtn.disabled = true;
+    backslashBtn.disabled = true;
+    bracesBtn.disabled = true;
+    await MathJax.typesetPromise([editor]);
+    isRendered = true;
+  } else {
+    editor.innerText = sourceText;
+    editor.contentEditable = "true";
+    document.body.classList.remove('rendered');
+    inlineBtn.disabled = false;
+    displayBtn.disabled = false;
+    backslashBtn.disabled = false;
+    bracesBtn.disabled = false;
+    isRendered = false;
+    editor.focus();
+  }
+};
+
+// 全コピー
+copyAllBtn.onclick = () => {
+  navigator.clipboard.writeText(editor.innerText)
+    .then(() => alert('全てコピーしました'))
+    .catch(err => alert('コピーに失敗しました: ' + err));
+};
+
+// Pull to refresh 無効化 (iOS)
+let lastTouchY = 0;
+let preventPullToRefresh = false;
+document.addEventListener('touchstart', e => {
+  if (e.touches.length != 1) return;
+  lastTouchY = e.touches[0].clientY;
+  preventPullToRefresh = editor.scrollTop === 0;
+}, {passive:false});
+
+document.addEventListener('touchmove', e => {
+  const touchY = e.touches[0].clientY;
+  const touchDeltaY = touchY - lastTouchY;
+  if (preventPullToRefresh && touchDeltaY > 0) e.preventDefault();
+}, {passive:false});
+</script>
+
+</body>
+</html>
