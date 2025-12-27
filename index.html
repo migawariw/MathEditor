@@ -2,70 +2,50 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>LaTeX Clipper</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>PowerNotes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
+<!-- CSS -->
 <style>
-html, body {
-  margin: 0;
-  padding: 0 16px 0 16px;
-  font-family: sans-serif;
-  font-size: 16px;
-  height: 100%;
-  overflow: hidden;
-}
+body{margin:0;padding:16px;font-family:sans-serif;font-size:16px;}
+section{max-width:800px;margin:auto;position:relative;}
+[hidden]{display:none;}
+input,button{font-size:16px;margin:4px 0;}
+ul{padding-left:0;margin:0;}
+li{list-style:none;padding:8px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;position:relative;user-select:none;cursor:default;}
+li:hover{background:#f5f5f5;}
+li .memo-title{flex:1;white-space: nowrap;overflow:hidden;text-overflow: ellipsis;margin-right:8px;}
+.menu-btn, .longpress-btn{user-select:none;}
+#title{width:100%;font-size:20px;margin:8px 0;border:none;padding:0;box-sizing:border-box;}
+#editor{min-height:70vh;outline:none;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc;padding-top:16px;}
+img{max-width:100%;display:block;margin:8px 0;}
+.video{position:relative;width:100%;padding-top:56.25%;margin:12px auto;}
+.video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+@media(max-width:768px){.video{max-width:100%;}}
+.memo-right{display:flex;align-items:center;gap:8px;}
+.date-span{font-size:0.7em;color:#666;flex-shrink:0;}
+.menu-btn{background:none;border:none;font-size:16px;cursor:pointer;}
+.menu-popup{position:absolute;top:100%;right:0;background:#fff;border:1px solid #ccc;padding:4px 0;box-shadow:0 2px 6px rgba(0,0,0,0.2);display:none;z-index:10;}
+.menu-popup button{width:100%;text-align:left;padding:4px 12px;background:none;border:none;cursor:pointer;}
+.menu-popup button:hover{background:#eee;}
+#user-icon{width:32px;height:32px;border-radius:50%;cursor:pointer;position:relative;}
+#user-menu{position:absolute;top:40px;right:0;background:#fff;border:1px solid #ccc;display:none;z-index:100;white-space:nowrap;}
+#toast{display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.8);color:#fff;padding:12px 24px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity 0.3s ease;z-index:1000;}
+#toast.show{display:block;opacity:1;pointer-events:auto;}
+.preview-popup{display:none;position:fixed;background:#fff;border:1px solid #333;padding:8px;z-index:1000;max-width:80%;box-shadow:0 2px 6px rgba(0,0,0,0.3);}
+button{cursor:pointer;}
+.flex-between{display:flex;justify-content:space-between;align-items:center;}
+.longpress-btn{background:#eee;border:1px solid #ccc;padding:4px 8px;border-radius:4px;user-select:none;cursor:pointer;}
 
-#editor {
-  outline: none;
-  min-height: 100vh;
-  padding-bottom: 100px;
-  white-space: normal;
-  overflow-y: auto;
+#toolbar-math { display:flex; gap:8px; margin:8px 0; }
+#toolbar-math button {
+  padding:6px 12px; font-size:16px; border:none; border-radius:8px;
+  background:linear-gradient(135deg,#607d8b,#455a64); color:#fff; cursor:pointer;
 }
-
-#toolbar {
-  position: sticky;
-  bottom: 0;
-  left: 16px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  z-index: 1000;
-  gap: 8px;
-  background: #eceff1;
-  padding: 8px;
-  border-radius: 12px;
-}
-
-/* ボタンデザイン */
-#toolbar button {
-  padding: 8px 16px;
-  font-size: 16px;
-  font-weight: 500;
-  border: none;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #607d8b, #455a64);
-  color: white;
-  cursor: pointer;
-  box-shadow: 0 3px 6px rgba(0,0,0,0.15);
-  transition: all 0.2s ease;
-}
-
-#toolbar button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 5px 10px rgba(0,0,0,0.2);
-  background: linear-gradient(135deg, #78909c, #546e7a);
-}
-
-#toolbar button:disabled {
-  display: none;
-}
-
-body.rendered #editor {
-  white-space: normal;
-}
+#toolbar-math button:hover { background:linear-gradient(135deg,#78909c,#546e7a); }
 </style>
 
+<!-- MathJax -->
 <script>
 window.MathJax = {
   tex: {
@@ -77,175 +57,298 @@ window.MathJax = {
       '[+]': ['ams','boldsymbol','physics','mhchem','html','bbox','cancel','color','unicode']
     },
     macros: {
-      // physicsパッケージの主要マクロをすべて定義
-      dv: ["\\frac{d#1}{d#2}",2],
-      pdv: ["\\frac{\\partial #1}{\\partial #2}",2],
-      grad: "\\nabla",
-      div: "\\nabla \\cdot",
-      curl: "\\nabla \\times",
-      laplacian: "\\Delta",
-      vec: ["\\mathbf{#1}",1],
-      abs: ["\\left|#1\\right|",1],
-      norm: ["\\left\\|#1\\right\\|",1],
-      bra: ["\\langle #1 |",1],
-      ket: ["| #1 \\rangle",1],
-      braket: ["\\langle #1 | #2 \\rangle",2],
-      set: ["\\{#1\\}",1],
-      avg: ["\\langle #1 \\rangle",1]
+      pmqty: ["\\begin{pmatrix}#1\\end{pmatrix}",1]
     }
   },
-  options: {
-    skipHtmlTags: ['script','noscript','style','textarea','pre']
-  },
-  chtml: {
-    scale: 1.0,
-    matchFontHeight: true
-  }
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] },
+  chtml: { scale:1.0, matchFontHeight:true }
 };
 </script>
-
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
 </head>
 <body>
 
-<div id="editor" contenteditable="true"></div>
+<!-- Login -->
+<section id="view-login">
+  <h2>PowerNotes Login</h2>
+  <input id="email" placeholder="email"><br>
+  <input id="password" type="password" placeholder="password"><br>
+  <button id="login">Login</button>
+  <button id="signup">Sign up</button><br><br>
+  <button id="google-login">Login with Google</button>
+</section>
 
-<div id="toolbar">
-  <div id="leftButtons">
+<!-- Memo List -->
+<section id="view-list" hidden>
+  <div class="flex-between">
+    <h2>Notes</h2>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="new-memo">New</button>
+      <button id="go-trash">Trash</button>
+      <img id="user-icon" src="" title="User Menu">
+      <div id="user-menu">
+        <button id="switch-account">アカウント切替</button>
+        <button id="logout-btn">ログアウト</button>
+      </div>
+    </div>
+  </div>
+  <ul id="memo-list"></ul>
+</section>
+
+<!-- Trash -->
+<section id="view-trash" hidden>
+  <div class="flex-between">
+    <h2>Trash</h2>
+    <button id="back-list">← Back</button>
+  </div>
+  <ul id="trash-list"></ul>
+</section>
+
+<!-- Editor -->
+<section id="view-editor" hidden>
+  <button id="back">← Back</button>
+  <input id="title" placeholder="">
+
+  <!-- MathJax Toolbar -->
+  <div id="toolbar-math">
     <button id="inline">$</button>
     <button id="display">$$</button>
     <button id="backslash">\</button>
-    <button id="braces">{}</button>
+    <button id="toggle-math">Render/Edit</button>
   </div>
-  <div id="rightButtons">
-    <button id="toggle">↩️</button>
-    <button id="copyAll">❐</button>
-  </div>
+
+  <div id="editor" contenteditable="true"></div>
+</section>
+
+<div id="toast"></div>
+
+<div id="preview" class="preview-popup">
+  <div id="preview-content"></div>
+  <button id="copy-note">Copy</button>
+  <button id="delete-note">Delete</button>
+  <button id="close-preview">Close</button>
 </div>
 
-<script>
-const editor = document.getElementById('editor');
-const toggle = document.getElementById('toggle');
-const inlineBtn = document.getElementById('inline');
-const displayBtn = document.getElementById('display');
-const backslashBtn = document.getElementById('backslash');
-const bracesBtn = document.getElementById('braces');
-const copyAllBtn = document.getElementById('copyAll');
+<!-- Firebase + App Script -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-let isRendered = false;
-let sourceText = '';
+/* Firebase初期化 */
+const firebaseConfig = { apiKey:"AIzaSyCdDf0GH80PoGlcbk2yjlaVQfP01Gk9m18", authDomain:"noteeditor-ba1db.firebaseapp.com", projectId:"noteeditor-ba1db" };
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-// プレーンテキスト貼り付け
-editor.addEventListener('paste', e => {
-  e.preventDefault();
-  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
-  document.execCommand('insertText', false, text);
+/* DOM */
+const views={login:document.getElementById('view-login'),list:document.getElementById('view-list'),trash:document.getElementById('view-trash'),editor:document.getElementById('view-editor')};
+const emailInput=document.getElementById('email');
+const passwordInput=document.getElementById('password');
+const memoList=document.getElementById('memo-list');
+const trashList=document.getElementById('trash-list');
+const editor=document.getElementById('editor');
+const titleInput=document.getElementById('title');
+const userIcon=document.getElementById('user-icon');
+const userMenu=document.getElementById('user-menu');
+const toast=document.getElementById('toast');
+const preview=document.getElementById('preview');
+const previewContent=document.getElementById('preview-content');
+const copyBtn=document.getElementById('copy-note');
+const deleteBtn=document.getElementById('delete-note');
+const closePreview=document.getElementById('close-preview');
+
+/* MathJax Toolbar */
+const toggleMath=document.getElementById('toggle-math');
+const inlineBtn=document.getElementById('inline');
+const displayBtn=document.getElementById('display');
+const backslashBtn=document.getElementById('backslash');
+let isRendered=false;
+let sourceText='';
+
+/* Toast */
+function showToast(msg,d=2000){ toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),d); }
+function show(view){ Object.values(views).forEach(v=>v.hidden=true); views[view].hidden=false; }
+
+/* Auth */
+const provider=new GoogleAuthProvider();
+document.getElementById('login').onclick=async()=>{ try{ await signInWithEmailAndPassword(auth,emailInput.value,passwordInput.value); } catch(e){ showToast("ログイン失敗: "+e.message); } };
+document.getElementById('signup').onclick=async()=>{ try{ await createUserWithEmailAndPassword(auth,emailInput.value,passwordInput.value); } catch(e){ showToast("サインアップ失敗: "+e.message); } };
+document.getElementById('google-login').onclick=async()=>{ try{ await signInWithPopup(auth,provider); } catch(e){ showToast("Googleログイン失敗: "+e.message); } };
+userIcon.onclick=()=>{ userMenu.style.display=(userMenu.style.display==='block')?'none':'block'; }
+document.getElementById('switch-account').onclick=async()=>{ userMenu.style.display='none'; try{ await signInWithPopup(auth,provider); } catch(e){ showToast("切替失敗"); } }
+document.getElementById('logout-btn').onclick=()=>{ userMenu.style.display='none'; signOut(auth); location.hash='#login'; }
+
+/* Close menus on click outside */
+document.addEventListener('click',e=>{
+  if(!userMenu.contains(e.target) && e.target!==userIcon) userMenu.style.display='none';
+  document.querySelectorAll('.menu-popup').forEach(menu=>{
+    const btn = menu.previousSibling;
+    if(!menu.contains(e.target) && !btn.contains(e.target)) menu.style.display='none';
+  });
 });
 
-// 挿入関数（カーソル位置にHTMLノードを挿入）
-function insertNodesAtCursor(nodes) {
-  editor.focus();
-  const sel = window.getSelection();
-  if (!sel.rangeCount) return;
-  const range = sel.getRangeAt(0);
-  range.deleteContents();
-  nodes.forEach(node => range.insertNode(node));
-  // カーソルを空ノードに移動
-  const newRange = document.createRange();
-  const middleNode = nodes.find(n => n.dataset && n.dataset.cursor === "true");
-  if (middleNode) {
-    newRange.setStart(middleNode, 0);
-    newRange.collapse(true);
-    sel.removeAllRanges();
-    sel.addRange(newRange);
-  }
+/* Auth state */
+onAuthStateChanged(auth, async user=>{
+  if(user){ if(user.photoURL) userIcon.src=user.photoURL; if(!location.hash || location.hash==='#login') location.hash = '#/list'; await navigate(); }
+  else { location.hash='#login'; show('login'); }
+});
+window.addEventListener('hashchange',()=>{ if(auth.currentUser) navigate(); });
+
+/* Load Memos */
+async function loadMemos(){
+  memoList.innerHTML='';
+  const q=query(collection(db,'users',auth.currentUser.uid,'memos'),orderBy('updated','desc'));
+  const snap=await getDocs(q);
+  snap.forEach(d=>{
+    const data=d.data();
+    if(data.deletedAt) return;
+    const li=document.createElement('li');
+    const titleSpan=document.createElement('span'); titleSpan.className='memo-title'; titleSpan.textContent=data.title||'Untitled';
+    li.appendChild(titleSpan);
+
+    const rightDiv=document.createElement('div'); rightDiv.className='memo-right';
+    const dateSpan=document.createElement('span'); dateSpan.className='date-span';
+    dateSpan.textContent=new Date(data.updated).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const menuBtn=document.createElement('button'); menuBtn.textContent='⋯'; menuBtn.className='menu-btn longpress-btn';
+    const menuPopup=document.createElement('div'); menuPopup.className='menu-popup';
+    const copyAction=document.createElement('button'); copyAction.textContent='Copy';
+    copyAction.onclick=async(e)=>{ e.stopPropagation(); navigator.clipboard.writeText(data.content||''); showToast('Copied'); menuPopup.style.display='none'; }
+    const deleteAction=document.createElement('button'); deleteAction.textContent='❌';
+    deleteAction.onclick=async(e)=>{ e.stopPropagation(); await setDoc(doc(db,'users',auth.currentUser.uid,'memos',d.id),{deletedAt:Date.now()},{merge:true}); li.remove(); showToast('Moved to Trash'); menuPopup.style.display='none'; }
+    menuPopup.append(copyAction,deleteAction);
+    menuBtn.onclick=(e)=>{ e.stopPropagation(); menuPopup.style.display=(menuPopup.style.display==='block')?'none':'block'; }
+    rightDiv.append(dateSpan,menuBtn,menuPopup);
+    li.appendChild(rightDiv);
+
+    li.onclick=()=>location.hash=`#/editor/${d.id}`;
+    memoList.appendChild(li);
+  });
 }
 
-// インライン数式
-inlineBtn.onclick = () => {
-  if (isRendered) return;
-  insertNodesAtCursor([
-    document.createTextNode(' $'),
-    (() => { const n = document.createTextNode(''); n.dataset.cursor="true"; return n; })(),
-    document.createTextNode('$ ')
-  ]);
-};
+/* Trash */
+async function loadTrash(){
+  trashList.innerHTML='';
+  const thirtyDaysAgo = Date.now() - 30*24*60*60*1000;
+  const q=query(collection(db,'users',auth.currentUser.uid,'memos'),orderBy('deletedAt','desc'));
+  const snap=await getDocs(q);
+  snap.forEach(d=>{
+    const data=d.data();
+    if(!data.deletedAt || data.deletedAt<thirtyDaysAgo) return;
+    const li=document.createElement('li');
+    const titleSpan=document.createElement('span'); titleSpan.className='memo-title'; titleSpan.textContent=data.title||'Untitled';
+    li.appendChild(titleSpan);
+    const rightDiv=document.createElement('div'); rightDiv.className='memo-right';
+    const dateSpan=document.createElement('span'); dateSpan.className='date-span';
+    dateSpan.textContent=new Date(data.deletedAt).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const restoreBtn=document.createElement('button'); restoreBtn.textContent='↩️';
+    restoreBtn.onclick=async(e)=>{ e.stopPropagation(); await setDoc(doc(db,'users',auth.currentUser.uid,'memos',d.id),{deletedAt:null},{merge:true}); li.remove(); showToast('Restored'); }
+    const deleteBtn=document.createElement('button'); deleteBtn.textContent='Delete';
+    deleteBtn.onclick=async(e)=>{ e.stopPropagation(); await setDoc(doc(db,'users',auth.currentUser.uid,'memos',d.id),{deletedAt:Date.now()-31*24*60*60*1000},{merge:true}); li.remove(); showToast('Deleted'); }
+    rightDiv.append(dateSpan,restoreBtn,deleteBtn);
+    li.appendChild(rightDiv);
+    trashList.appendChild(li);
+  });
+}
 
-// ディスプレイ数式
-displayBtn.onclick = () => {
-  if (isRendered) return;
-  insertNodesAtCursor([
-    document.createTextNode('$$'),
-    document.createElement('br'),
-    (() => { const n = document.createTextNode(''); n.dataset.cursor="true"; return n; })(),
-    document.createElement('br'),
-    document.createTextNode('$$')
-  ]);
-};
+/* Editor */
+let currentMemoId=null;
 
-// バックスラッシュ
-backslashBtn.onclick = () => {
-  if (isRendered) return;
-  insertNodesAtCursor([document.createTextNode('\\')]);
-};
+async function openEditor(id){
+  currentMemoId=id;
+  editor.innerHTML='';
+  const snap=await getDoc(doc(db,'users',auth.currentUser.uid,'memos',id));
+  const data=snap.data();
+  titleInput.value=data.title||'';
+  editor.innerHTML=data.content||'';
+  show('editor');
+}
+titleInput.addEventListener('input',saveMemo);
+editor.addEventListener('input',saveMemo);
+async function saveMemo(){
+  if(!currentMemoId) return;
+  let title=titleInput.value.trim();
+  if(!title) title=editor.innerText.split('\n')[0].trim()||'';
+  await setDoc(doc(db,'users',auth.currentUser.uid,'memos',currentMemoId),{title,content:editor.innerHTML,updated:Date.now()},{merge:true});
+}
 
-// {} 挿入
-bracesBtn.onclick = () => {
-  if (isRendered) return;
-  insertNodesAtCursor([
-    document.createTextNode('{'),
-    (() => { const n = document.createTextNode(''); n.dataset.cursor="true"; return n; })(),
-    document.createTextNode('}')
-  ]);
-};
+/* Paste handling (text, images, YouTube) */
+editor.addEventListener('paste', e=>{
+  e.preventDefault();
+  const range=document.getSelection().getRangeAt(0);
+  const items = e.clipboardData.items || [];
+  const files = e.clipboardData.files || [];
 
-// Render / Edit 切替
-toggle.onclick = async () => {
-  if (!isRendered) {
-    sourceText = editor.innerText;
-    editor.innerText = sourceText;
-    editor.contentEditable = "false";
-    document.body.classList.add('rendered');
-    inlineBtn.disabled = true;
-    displayBtn.disabled = true;
-    backslashBtn.disabled = true;
-    bracesBtn.disabled = true;
-    await MathJax.typesetPromise([editor]);
-    isRendered = true;
-  } else {
-    editor.innerText = sourceText;
-    editor.contentEditable = "true";
-    document.body.classList.remove('rendered');
-    inlineBtn.disabled = false;
-    displayBtn.disabled = false;
-    backslashBtn.disabled = false;
-    bracesBtn.disabled = false;
-    isRendered = false;
-    editor.focus();
+  for(const item of items){
+    if(item.type.startsWith('image/')){
+      const file=item.getAsFile();
+      const reader=new FileReader();
+      reader.onload=()=>{ const img=document.createElement('img'); img.src=reader.result; range.insertNode(img); range.collapse(false); saveMemo(); }
+      reader.readAsDataURL(file); return;
+    }
   }
+  if(files.length>0 && files[0].type.startsWith('image/')){
+    const reader=new FileReader();
+    reader.onload=()=>{ const img=document.createElement('img'); img.src=reader.result; range.insertNode(img); range.collapse(false); saveMemo(); }
+    reader.readAsDataURL(files[0]); return;
+  }
+
+  const text = e.clipboardData.getData('text/plain');
+  const yt=text.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
+  if(yt){ const wrap=document.createElement('div'); wrap.className='video'; const iframe=document.createElement('iframe'); iframe.src=`https://www.youtube-nocookie.com/embed/${yt[1]}?modestbranding=1&rel=0&playsinline=1`; iframe.allowFullscreen=true; wrap.appendChild(iframe); range.insertNode(wrap); range.collapse(false); saveMemo(); return; }
+  const urlRegex=/https?:\/\/\S+\.(?:png|jpg|jpeg|gif)/i; const m=text.match(urlRegex);
+  if(m){ const img=document.createElement('img'); img.src=m[0]; range.insertNode(img); range.collapse(false); saveMemo(); return; }
+  range.insertNode(document.createTextNode(text)); range.collapse(false); saveMemo();
+});
+
+/* Preview */
+function showPreview(id,title,content){
+  previewContent.innerHTML=`<strong>${title}</strong><br>${content}`;
+  preview.style.display='block';
+  copyBtn.onclick=()=>{ navigator.clipboard.writeText(content||''); showToast('Copied'); }
+  deleteBtn.onclick=async()=>{ await setDoc(doc(db,'users',auth.currentUser.uid,'memos',id),{deletedAt:Date.now()},{merge:true}); preview.style.display='none'; loadMemos(); showToast('Moved to Trash'); }
+  closePreview.onclick=()=>preview.style.display='none';
+}
+
+/* Navigation buttons */
+document.getElementById('new-memo').onclick=async()=>{ const ref=await addDoc(collection(db,'users',auth.currentUser.uid,'memos'),{title:'',content:'',updated:Date.now(),deletedAt:null}); location.hash=`#/editor/${ref.id}`; }
+document.getElementById('go-trash').onclick=()=>{ location.hash='#/trash'; }
+document.getElementById('back-list').onclick=()=>{ location.hash='#/list'; }
+document.getElementById('back').onclick=()=>{ if(history.length>1) history.back(); else location.hash='#/list'; }
+
+/* Navigation */
+async function navigate(){
+  const hash=location.hash;
+  if(hash.startsWith('#/editor/')) { await openEditor(hash.split('/')[2]); }
+  else if(hash==='#/list' || hash==='') { show('list'); await loadMemos(); }
+  else if(hash==='#trash') { show('trash'); await loadTrash(); }
+  else if(hash==='#login') show('login');
+}
+
+/* MathJax Toolbar */
+function insertText(text){
+  editor.focus();
+  document.execCommand('insertText', false, text);
+}
+
+inlineBtn.onclick = () => { if(isRendered) return; insertText(' $$ '); const sel=window.getSelection(); sel.modify('move','backward','character'); sel.modify('move','backward','character'); };
+displayBtn.onclick = () => {
+  if(isRendered) return;
+  const sel=window.getSelection();
+  if(!sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  range.deleteContents();
+  const open = document.createTextNode('$$'), br1=document.createElement('br'), middle=document.createTextNode(''), br2=document.createElement('br'), close=document.createTextNode('$$');
+  range.insertNode(close); range.insertNode(br2); range.insertNode(middle); range.insertNode(br1); range.insertNode(open);
+  const newRange=document.createRange(); newRange.setStart(middle,0); newRange.collapse(true);
+  sel.removeAllRanges(); sel.addRange(newRange);
 };
-
-// 全コピー
-copyAllBtn.onclick = () => {
-  navigator.clipboard.writeText(editor.innerText)
-    .then(() => alert('全てコピーしました'))
-    .catch(err => alert('コピーに失敗しました: ' + err));
+backslashBtn.onclick = () => { if(!isRendered) insertText('\\'); };
+toggleMath.onclick = async () => {
+  if(!isRendered){ sourceText=editor.innerText; editor.innerText=sourceText; editor.contentEditable="false"; await MathJax.typesetPromise([editor]); isRendered=true; }
+  else{ editor.innerText=sourceText; editor.contentEditable="true"; isRendered=false; editor.focus(); }
 };
-
-// Pull to refresh 無効化 (iOS)
-let lastTouchY = 0;
-let preventPullToRefresh = false;
-document.addEventListener('touchstart', e => {
-  if (e.touches.length != 1) return;
-  lastTouchY = e.touches[0].clientY;
-  preventPullToRefresh = editor.scrollTop === 0;
-}, {passive:false});
-
-document.addEventListener('touchmove', e => {
-  const touchY = e.touches[0].clientY;
-  const touchDeltaY = touchY - lastTouchY;
-  if (preventPullToRefresh && touchDeltaY > 0) e.preventDefault();
-}, {passive:false});
 </script>
 
 </body>
